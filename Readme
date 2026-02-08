@@ -1,0 +1,149 @@
+# Related Perfumes (Dawn OS 2.0) — Custom “Related Products” Section
+
+This implementation adds a production-ready **Related Perfumes** section for Shopify **Dawn** (Online Store 2.0).  
+It reuses Dawn’s existing **collection/product-grid + slider patterns** (inspired by `featured-collection.liquid`) to ensure consistent responsiveness, performance, and UX.
+
+---
+
+## ✅ What’s included
+
+### 1) Custom Section: `sections/related-perfumes.liquid`
+- Addable via **Theme Editor**.
+- Displays related products in priority order:
+  1. **Product metafield** (preferred): `product.metafields.custom.custom_related_products`
+  2. **Section override** (manual selection via Theme Editor)
+  3. Fallback:
+     - Collection by product type handle (if exists)
+     - First product collection
+
+### 2) Editable Theme Settings
+- Section heading + heading size
+- Product limit (configurable)
+- Toggle:
+  - **Show price**
+  - **Show Add to Cart**
+- Layout controls
+  - Desktop columns
+  - Mobile columns
+  - Swipe slider on mobile
+  - Optional desktop slider
+- Card display settings (secondary image/vendor/rating)
+- Color scheme + padding controls
+
+### 3) UI/UX + Responsiveness
+- Desktop: grid layout
+- Mobile: slider when enabled and product count exceeds visible columns
+- Uses Dawn’s slider component and CSS (`component-slider.css`) for consistent behavior
+
+### 4) Performance
+- Product images use Dawn’s responsive `srcset` and `loading="lazy"` (unless explicitly disabled).
+- Uses existing Dawn assets (`quick-add.css`, JS modules) only when quick add is enabled.
+
+### 5) Functional Flow (Login → Add to Cart → Checkout → Payment)
+This solution integrates with Shopify’s **native storefront flow**:
+- Customer login is handled via Shopify accounts (theme routes).
+- Add to cart is handled through Dawn’s product form / quick add.
+- Checkout + payment are Shopify-managed and work end-to-end once a payment provider is configured.
+
+No third-party apps are used.
+
+---
+
+## 📁 Files changed / added
+
+### Added
+- `sections/related-perfumes.liquid`  
+  Custom section implementing related product selection + slider/grid rendering.
+
+### Modified
+- `snippets/card-product.liquid`
+  Added optional arguments to allow section-level control:
+  - `show_price` (default `true`)
+  - `show_quick_add` (default `true`)
+
+**Backward compatibility:**  
+If `show_price` / `show_quick_add` aren’t passed, the snippet defaults to the original behavior (both enabled).
+
+---
+
+## 🧠 Related Product Logic (Priority)
+
+1) **Metafield** (preferred)
+- Reads: `product.metafields.custom.custom_related_products`
+- Expected type: **Product list** (reference list)
+- Skips the current product automatically
+- Stops at section limit
+
+2) **Section override**
+- Setting: `related_products_metafield` (Theme Editor product_list)
+- Used only if metafield is empty
+
+3) **Fallback**
+- Attempts to resolve a collection by `product.type | handleize`
+- If none, uses the product’s first assigned collection
+- Skips the current product and respects section limit
+
+---
+
+## ⚙️ Setup Instructions
+
+### Step 1 — Add the metafield definition (recommended)
+In Shopify Admin:
+1. Go to **Settings → Custom data → Products**
+2. Add a metafield:
+   - **Name:** Custom related products
+   - **Namespace and key:** `custom.custom_related_products`
+   - **Type:** Product → **List of products**
+
+Then assign 8–10 related perfumes per product.
+
+### Step 2 — Add the section in the Theme Editor
+1. Online Store → Themes → **Customize**
+2. Open a **Product** template
+3. Add section → **Related perfumes**
+4. Configure:
+   - Heading
+   - Product limit
+   - Show price / Add to Cart
+   - Layout settings
+
+### Step 3 — Verify storefront flow
+- Login:
+  - Use Shopify’s customer login page: `/account/login`
+- Add to cart:
+  - Use quick add (if enabled) or open the product page and add to cart
+- Checkout:
+  - Proceed to checkout and confirm checkout is enabled
+- Payment:
+  - Ensure a payment provider is configured in Shopify Admin (test mode is fine)
+
+---
+
+## ✅ Testing Checklist
+
+- [ ] Metafield populated → section renders correct related products
+- [ ] Metafield empty → section override works (manual product_list)
+- [ ] Override empty → fallback collection/type logic works
+- [ ] Current product is excluded
+- [ ] Section respects product limit
+- [ ] Mobile slider activates only when enabled and needed
+- [ ] Desktop grid renders correctly; optional desktop slider behaves correctly
+- [ ] Price toggle hides price consistently across cards
+- [ ] Add to cart toggle hides quick add consistently across cards
+- [ ] Images are lazy-loaded and responsive (`srcset`)
+- [ ] End-to-end flow works: login → add to cart → checkout → payment step reachable
+
+---
+
+## Notes / Assumptions
+
+- “Login → payment” is implemented via Shopify’s native customer + checkout flow, not custom code (Shopify checkout is not theme-implemented).
+- This section is built to be **Dawn-compatible** and reuses Dawn’s patterns to avoid introducing new frameworks or apps.
+
+---
+
+## Implementation Summary
+
+- Section logic determines a related product array using metafields first, then optional overrides, then safe fallbacks.
+- Rendering leverages Dawn’s `card-product` snippet and slider component, with minimal custom logic to keep it scalable and maintainable.
+- `card-product` was extended with optional toggles to support reusable UI control without duplicating card markup.
